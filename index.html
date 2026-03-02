@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>LabVoiceOps ROI Calculator (Demo)</title>
+  <style>
+    :root{
+      --bg:#0b1220; --muted:#9fb1d1; --text:#e8eefc; --accent:#34d399;
+      --warn:#fbbf24; --danger:#fb7185; --input:#0b1730;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: radial-gradient(1200px 800px at 20% 10%, #132857 0%, var(--bg) 55%);
+      color:var(--text);
+    }
+    header{padding:28px 18px 10px; max-width:1100px; margin:0 auto;}
+    h1{margin:0 0 6px; font-size:22px}
+    .sub{color:var(--muted); font-size:13px; line-height:1.4}
+    .wrap{max-width:1100px; margin:0 auto; padding:14px 18px 40px; display:grid; grid-template-columns:1.1fr .9fr; gap:14px;}
+    @media (max-width:980px){.wrap{grid-template-columns:1fr}}
+    .panel{
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:16px; overflow:hidden;
+      box-shadow: 0 18px 40px rgba(0,0,0,.25);
+    }
+    .hd{padding:14px 16px; border-bottom:1px solid rgba(255,255,255,.06); display:flex; justify-content:space-between; align-items:center; gap:12px; background: rgba(255,255,255,.02);}
+    .hd strong{font-size:14px}
+    .pill{font-size:12px; color:var(--muted); border:1px solid rgba(255,255,255,.10); padding:5px 10px; border-radius:999px; background: rgba(0,0,0,.15);}
+    .body{padding:14px 16px 16px}
+    .grid{display:grid; grid-template-columns:1fr 1fr; gap:10px 12px;}
+    @media (max-width:720px){.grid{grid-template-columns:1fr}}
+    label{display:block; font-size:12px; color:var(--muted); margin:0 0 6px;}
+    input, select{
+      width:100%; padding:10px 10px; border-radius:12px;
+      border:1px solid rgba(255,255,255,.10); background: var(--input); color:var(--text); outline:none;
+    }
+    input:focus, select:focus{border-color: rgba(52,211,153,.55); box-shadow:0 0 0 3px rgba(52,211,153,.12);}
+    .help{margin-top:6px; font-size:11px; color:rgba(159,177,209,.85); line-height:1.35;}
+    .kpis{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+    @media (max-width:540px){.kpis{grid-template-columns:1fr}}
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:14px 14px 12px;
+    }
+    .t{color:var(--muted); font-size:12px; margin-bottom:6px}
+    .val{font-size:24px; font-weight:800; letter-spacing:.3px; line-height:1.1;}
+    .badge{display:inline-flex; align-items:center; gap:6px; margin-top:8px; font-size:12px; color:var(--muted);}
+    .dot{width:10px; height:10px; border-radius:999px; background:var(--accent); box-shadow:0 0 0 3px rgba(52,211,153,.14);}
+    .dot.warn{background:var(--warn); box-shadow:0 0 0 3px rgba(251,191,36,.14)}
+    .dot.bad{background:var(--danger); box-shadow:0 0 0 3px rgba(251,113,133,.14)}
+    .tbl{margin-top:12px; border-top:1px solid rgba(255,255,255,.06); padding-top:12px; display:grid; gap:8px;}
+    .row{display:flex; justify-content:space-between; gap:12px; font-size:13px;}
+    .row span{color:var(--muted)}
+    .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;}
+    button{
+      border:1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.18);
+      color:var(--text); padding:10px 12px; border-radius:12px; cursor:pointer; font-weight:650; font-size:13px;
+    }
+    button.primary{border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.12);}
+    button:hover{filter:brightness(1.05)}
+    footer{max-width:1100px; margin:0 auto; padding:10px 18px 24px; color:rgba(159,177,209,.8); font-size:11px; line-height:1.35;}
+    code{background:rgba(255,255,255,.06); padding:2px 6px; border-radius:8px}
+  </style>
+</head>
+<body>
+<header>
+  <h1>LabVoiceOps ROI Calculator <span class="pill">DEMO</span></h1>
+  <div class="sub">
+    Mini app para estimar ROI en call center de voz (salud/labs). Usá datos dummy o completá con datos del prospect.
+    Todo se calcula en tu navegador.
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="panel">
+    <div class="hd"><strong>Supuestos (editables)</strong><span class="pill">Inputs</span></div>
+    <div class="body">
+      <div class="grid">
+        <div>
+          <label>Moneda</label>
+          <select id="currency"><option value="USD">USD</option><option value="ARS">ARS</option></select>
+          <div class="help">Solo cambia el símbolo mostrado.</div>
+        </div>
+        <div>
+          <label>Fee mensual de la solución</label>
+          <input id="fee" type="number" step="0.01" value="450"/>
+          <div class="help">Para calcular ROI vs fee (mensual).</div>
+        </div>
+
+        <div>
+          <label>Llamadas por mes</label>
+          <input id="calls" type="number" step="1" value="8000"/>
+          <div class="help">Volumen mensual aproximado (voz).</div>
+        </div>
+        <div>
+          <label>Costo hora agente (fully loaded)</label>
+          <input id="costHour" type="number" step="0.01" value="8.50"/>
+          <div class="help">Incluye sueldo + cargas (estimación).</div>
+        </div>
+
+        <div>
+          <label>Overhead (supervisión/herramientas)</label>
+          <input id="overhead" type="number" step="0.01" value="0.20"/>
+          <div class="help">Ej: 0.20 = 20% extra.</div>
+        </div>
+        <div>
+          <label>Setup único (opcional)</label>
+          <input id="setup" type="number" step="0.01" value="1200"/>
+          <div class="help">Para calcular payback incluyendo setup.</div>
+        </div>
+
+        <div>
+          <label>Minutos por llamada (ANTES)</label>
+          <input id="minsBefore" type="number" step="0.1" value="7.0"/>
+          <div class="help">AHT efectivo (incluye ACW si querés).</div>
+        </div>
+        <div>
+          <label>Minutos por llamada (DESPUÉS)</label>
+          <input id="minsAfter" type="number" step="0.1" value="6.0"/>
+          <div class="help">Con mejoras de flujo + resumen + QA.</div>
+        </div>
+
+        <div>
+          <label>Recontacto (ANTES)</label>
+          <input id="recontactBefore" type="number" step="0.001" value="0.14"/>
+          <div class="help">Ej: 0.14 = 14%.</div>
+        </div>
+        <div>
+          <label>Recontacto (DESPUÉS)</label>
+          <input id="recontactAfter" type="number" step="0.001" value="0.11"/>
+          <div class="help">Ej: 0.11 = 11%.</div>
+        </div>
+
+        <div>
+          <label>% de llamadas auditadas hoy (opcional)</label>
+          <input id="qaSample" type="number" step="0.01" value="0.05"/>
+          <div class="help">Ej: 0.05 = 5% (para mensaje comercial).</div>
+        </div>
+        <div>
+          <label>Mejora de ACW (min) (opcional)</label>
+          <input id="acwDelta" type="number" step="0.1" value="0.6"/>
+          <div class="help">Solo para explicar “de dónde sale” el ahorro.</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="btnCopy">Copiar resumen ROI</button>
+        <button id="btnReset">Volver a valores demo</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="hd"><strong>Resultados</strong><span class="pill">Auto</span></div>
+    <div class="body">
+      <div class="kpis">
+        <div class="card">
+          <div class="t">Ahorro mensual total</div>
+          <div class="val" id="kpiSavings">—</div>
+          <div class="badge"><span class="dot" id="dotSavings"></span><span id="hintSavings">Estimación</span></div>
+        </div>
+        <div class="card">
+          <div class="t">ROI mensual vs fee</div>
+          <div class="val" id="kpiROI">—</div>
+          <div class="badge"><span class="dot" id="dotROI"></span><span id="hintROI">—</span></div>
+        </div>
+        <div class="card">
+          <div class="t">Payback (solo fee)</div>
+          <div class="val" id="kpiPaybackFee">—</div>
+          <div class="badge"><span class="dot" id="dotPayback"></span><span id="hintPayback">—</span></div>
+        </div>
+        <div class="card">
+          <div class="t">Payback (fee + setup)</div>
+          <div class="val" id="kpiPaybackSetup">—</div>
+          <div class="badge"><span class="dot" id="dotPayback2"></span><span id="hintPayback2">—</span></div>
+        </div>
+      </div>
+
+      <div class="tbl">
+        <div class="row"><span>Costo hora total (incl. overhead)</span><strong id="rCostHour">—</strong></div>
+        <div class="row"><span>Minutos ahorrados por llamada</span><strong id="rMinsSaved">—</strong></div>
+        <div class="row"><span>Horas ahorradas por mes</span><strong id="rHoursSaved">—</strong></div>
+        <div class="row"><span>Ahorro por tiempo</span><strong id="rSavingsTime">—</strong></div>
+        <div class="row"><span>Llamadas evitadas (recontacto)</span><strong id="rCallsAvoided">—</strong></div>
+        <div class="row"><span>Ahorro por menos recontacto</span><strong id="rSavingsRecontact">—</strong></div>
+      </div>
+
+      <div class="help" style="margin-top:12px">
+        Tip demo: “hoy auditan <code>5%</code> y ahora auditan <code>100%</code>” + “bajamos <code>0.6</code> min de ACW”.
+      </div>
+    </div>
+  </aside>
+</div>
+
+<footer>
+  <strong>Nota:</strong> ROI estimativo. En piloto se valida con muestra comparable y supuestos consensuados.
+</footer>
+
+<script>
+(() => {
+  const $ = (id)=>document.getElementById(id);
+
+  const demoDefaults = {
+    currency:"USD", fee:450, calls:8000, costHour:8.5, overhead:0.20, setup:1200,
+    minsBefore:7.0, minsAfter:6.0, recontactBefore:0.14, recontactAfter:0.11,
+    qaSample:0.05, acwDelta:0.6
+  };
+
+  const fmtMoney = (n, cur) => {
+    if(!isFinite(n)) return "—";
+    const sym = "$";
+    return sym + " " + n.toLocaleString("es-AR",{minimumFractionDigits:2, maximumFractionDigits:2});
+  };
+  const fmtNum = (n, d=2) => isFinite(n) ? n.toLocaleString("es-AR",{minimumFractionDigits:d, maximumFractionDigits:d}) : "—";
+  const fmtPct = (n) => isFinite(n) ? (n*100).toLocaleString("es-AR",{minimumFractionDigits:2, maximumFractionDigits:2}) + "%" : "—";
+
+  const getInputs = () => ({
+    currency: $("currency").value,
+    fee: parseFloat($("fee").value)||0,
+    calls: parseFloat($("calls").value)||0,
+    costHour: parseFloat($("costHour").value)||0,
+    overhead: parseFloat($("overhead").value)||0,
+    setup: parseFloat($("setup").value)||0,
+    minsBefore: parseFloat($("minsBefore").value)||0,
+    minsAfter: parseFloat($("minsAfter").value)||0,
+    recontactBefore: parseFloat($("recontactBefore").value)||0,
+    recontactAfter: parseFloat($("recontactAfter").value)||0,
+    qaSample: parseFloat($("qaSample").value)||0,
+    acwDelta: parseFloat($("acwDelta").value)||0,
+  });
+
+  const setDot = (el, state) => {
+    el.classList.remove("warn","bad");
+    if(state==="warn") el.classList.add("warn");
+    if(state==="bad") el.classList.add("bad");
+  };
+
+  const compute = () => {
+    const i = getInputs();
+    const costHourTotal = i.costHour * (1 + i.overhead);
+
+    const minsSaved = Math.max(0, i.minsBefore - i.minsAfter);
+    const hoursSaved = (i.calls * minsSaved) / 60.0;
+    const savingsTime = hoursSaved * costHourTotal;
+
+    const deltaRecontact = Math.max(0, i.recontactBefore - i.recontactAfter);
+    const callsAvoided = i.calls * deltaRecontact;
+    const costPerCallBefore = (i.minsBefore/60.0) * costHourTotal;
+    const savingsRecontact = callsAvoided * costPerCallBefore;
+
+    const savingsTotal = savingsTime + savingsRecontact;
+
+    const roi = i.fee>0 ? (savingsTotal - i.fee) / i.fee : NaN;
+    const paybackFee = savingsTotal>0 ? i.fee / savingsTotal : NaN;
+    const paybackSetup = savingsTotal>0 ? (i.fee + i.setup) / savingsTotal : NaN;
+
+    return {i,costHourTotal,minsSaved,hoursSaved,savingsTime,deltaRecontact,callsAvoided,savingsRecontact,savingsTotal,roi,paybackFee,paybackSetup};
+  };
+
+  const render = () => {
+    const r = compute();
+    const cur = r.i.currency;
+
+    $("kpiSavings").textContent = fmtMoney(r.savingsTotal, cur);
+    $("kpiROI").textContent = isFinite(r.roi) ? fmtPct(r.roi) : "—";
+    $("kpiPaybackFee").textContent = isFinite(r.paybackFee) ? (fmtNum(r.paybackFee,2) + " meses") : "N/A";
+    $("kpiPaybackSetup").textContent = isFinite(r.paybackSetup) ? (fmtNum(r.paybackSetup,2) + " meses") : "N/A";
+
+    $("rCostHour").textContent = fmtMoney(r.costHourTotal, cur) + " / hora";
+    $("rMinsSaved").textContent = fmtNum(r.minsSaved,2) + " min";
+    $("rHoursSaved").textContent = fmtNum(r.hoursSaved,1) + " h/mes";
+    $("rSavingsTime").textContent = fmtMoney(r.savingsTime, cur);
+    $("rCallsAvoided").textContent = fmtNum(r.callsAvoided,0) + " llamadas";
+    $("rSavingsRecontact").textContent = fmtMoney(r.savingsRecontact, cur);
+
+    if(r.savingsTotal <= 0){ setDot($("dotSavings"),"bad"); $("hintSavings").textContent="Sin ahorro"; }
+    else { setDot($("dotSavings"),""); $("hintSavings").textContent="Estimación"; }
+
+    if(!isFinite(r.roi)){ setDot($("dotROI"),"bad"); $("hintROI").textContent="Sin fee"; }
+    else if(r.roi < 0){ setDot($("dotROI"),"bad"); $("hintROI").textContent="No cierra"; }
+    else if(r.roi < 1){ setDot($("dotROI"),"warn"); $("hintROI").textContent="Cierra justo"; }
+    else { setDot($("dotROI"),""); $("hintROI").textContent="Muy bueno"; }
+
+    if(!isFinite(r.paybackFee)){ setDot($("dotPayback"),"bad"); $("hintPayback").textContent="N/A"; }
+    else if(r.paybackFee > 2){ setDot($("dotPayback"),"warn"); $("hintPayback").textContent="Lento"; }
+    else { setDot($("dotPayback"),""); $("hintPayback").textContent="Rápido"; }
+
+    if(!isFinite(r.paybackSetup)){ setDot($("dotPayback2"),"bad"); $("hintPayback2").textContent="N/A"; }
+    else if(r.paybackSetup > 4){ setDot($("dotPayback2"),"warn"); $("hintPayback2").textContent="Lento"; }
+    else { setDot($("dotPayback2"),""); $("hintPayback2").textContent="Rápido"; }
+  };
+
+  const reset = () => {
+    $("currency").value = demoDefaults.currency;
+    $("fee").value = demoDefaults.fee;
+    $("calls").value = demoDefaults.calls;
+    $("costHour").value = demoDefaults.costHour;
+    $("overhead").value = demoDefaults.overhead;
+    $("setup").value = demoDefaults.setup;
+    $("minsBefore").value = demoDefaults.minsBefore;
+    $("minsAfter").value = demoDefaults.minsAfter;
+    $("recontactBefore").value = demoDefaults.recontactBefore;
+    $("recontactAfter").value = demoDefaults.recontactAfter;
+    $("qaSample").value = demoDefaults.qaSample;
+    $("acwDelta").value = demoDefaults.acwDelta;
+    render();
+  };
+
+  const copySummary = async () => {
+    const r = compute(); const cur = r.i.currency;
+    const text = [
+      "LabVoiceOps ROI (Demo)",
+      `• Llamadas/mes: ${fmtNum(r.i.calls,0)}`,
+      `• Costo hora total: ${fmtMoney(r.costHourTotal, cur)}`,
+      `• Min/call antes → después: ${fmtNum(r.i.minsBefore,1)} → ${fmtNum(r.i.minsAfter,1)} (ahorro ${fmtNum(r.minsSaved,2)} min)`,
+      `• Recontacto antes → después: ${fmtPct(r.i.recontactBefore)} → ${fmtPct(r.i.recontactAfter)} (Δ ${(Math.max(0,r.i.recontactBefore-r.i.recontactAfter)*100).toFixed(2)}%)`,
+      `• Ahorro mensual estimado: ${fmtMoney(r.savingsTotal, cur)}`,
+      `• Fee mensual: ${fmtMoney(r.i.fee, cur)} → ROI: ${isFinite(r.roi) ? fmtPct(r.roi) : "—"}`,
+      `• Payback: ${isFinite(r.paybackFee) ? fmtNum(r.paybackFee,2)+" meses" : "N/A"} (solo fee) | ${isFinite(r.paybackSetup) ? fmtNum(r.paybackSetup,2)+" meses" : "N/A"} (fee+setup)`,
+      "",
+      `Nota: supuestos demo. Hoy suelen auditar ${fmtPct(r.i.qaSample)} de llamadas; con LabVoiceOps auditan 100% + reducen ACW aprox. ${fmtNum(r.i.acwDelta,1)} min.`
+    ].join("\\n");
+    try{ await navigator.clipboard.writeText(text); alert("Copiado ✅"); }
+    catch(e){ alert("No pude copiar automáticamente. Probá de nuevo."); }
+  };
+
+  ["currency","fee","calls","costHour","overhead","setup","minsBefore","minsAfter","recontactBefore","recontactAfter","qaSample","acwDelta"]
+    .forEach(id=>{ $(id).addEventListener("input",render); $(id).addEventListener("change",render); });
+
+  $("btnReset").addEventListener("click", reset);
+  $("btnCopy").addEventListener("click", copySummary);
+
+  reset();
+})();
+</script>
+</body>
+</html>
